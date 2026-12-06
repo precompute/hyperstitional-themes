@@ -48,6 +48,32 @@ Returns a color in hex as a string."
   (mapcar (lambda (z) (hyperstitional-themes-calculate-color-against-another color z background))
           alphalist))
 
+(defun hyperstitional-themes--make-underline (style color &optional position line-width)
+  "Return an underline face spec for STYLE, COLOR, POSITION and LINE-WIDTH.
+STYLE should be one of the styled underline symbols added in
+Emacs 30.1+: `wave', `dashes', `dots', or `double-line'.
+
+The idea is to replace this part of a face spec:
+
+  :underline (:color ,foo :style dashes)
+
+which only works in Emacs 30.1 and above, with:
+
+  :underline ,(hyperstitional-themes--make-underline 'dashes foo)
+
+which functions in the same way, but falls back to a reasonable
+default on prior versions of Emacs which lack the new underline
+styles.
+
+If COLOR is nil, the face spec will have a default-colored underline."
+  (if (>= emacs-major-version 30)
+      (let ((spec (list :style style)))
+        (when color (setq spec (append spec (list :color color))))
+        (when position (setq spec (append spec (list :position position))))
+        (when line-width (setq spec (append spec (list :line-width line-width))))
+        spec)
+    (or (and color (list :color color)) t)))
+
 (defsubst hyperstitional-themes-digitalsear-whitespace-face (x y)
   "When `hyperstitional-themes-digitalsear-alt-whitespace-faces' is non-nil, use Y.  Else use X."
   (if hyperstitional-themes-digitalsear-alt-whitespace-faces x y))
@@ -205,17 +231,17 @@ Returns a color in hex as a string."
 
 ;;;;;; dired
      `(dired-mark           ((,class (:foreground ,c6 :inherit bold))))
-     `(dired-marked         ((,class (:foreground ,c6 :background ,c2-light :underline (:color ,c6 :style dashes) :inherit (bold italic)))))
+     `(dired-marked         ((,class (:foreground ,c6 :background ,c2-light :underline ,(hyperstitional-themes--make-underline 'dashes c6) :inherit (bold italic)))))
      `(dired-directory      ((,class (:foreground ,bg :background ,c6 :inherit bold :box (:color ,c6 :line-width (3 . -1)) ))))
      `(dired-header         ((,class (:foreground ,bg :background ,c3-dim :box (:color ,c3-dim :line-width (6 . 3)) :inherit (variable-pitch bold) :height 1.15))))
      `(dired-set-id         ((,class (:foreground ,bg :background ,c4-dim :inherit bold))))
      `(dired-flagged        ((,class (:foreground ,bg :background ,c6-dark :inherit (bold italic)))))
      `(dired-ignored        ((,class (:foreground ,c3-dark))))
-     `(dired-special        ((,class (:underline (:color ,c2 :style dots)))))
+     `(dired-special        ((,class (:underline ,(hyperstitional-themes--make-underline 'dots c2)))))
      `(dired-warning        ((,class (:foreground ,c6-dark :background ,c1-light))))
      `(dired-perm-write     ((,class (:foreground ,c1-dim :background ,c6-light :inherit italic))))
-     `(dired-symlink        ((,class (:underline (:color ,c4 :style dots)))))
-     `(dired-broken-symlink ((,class (:foreground ,c1-dark :underline (:color ,c4 :style dots)))))
+     `(dired-symlink        ((,class (:underline ,(hyperstitional-themes--make-underline 'dots c4)))))
+     `(dired-broken-symlink ((,class (:foreground ,c1-dark :underline ,(hyperstitional-themes--make-underline 'dots c4)))))
 
 ;;;;;; diredfl
      `(diredfl-dir-name               ((,class (:foreground ,c6 :background ,c6-light :inherit (bold variable-pitch)))))
@@ -902,12 +928,12 @@ Returns a color in hex as a string."
      `(font-lock-constant-face             ((,class (:foreground ,ba :weight bold))))
      `(font-lock-function-name-face        ((,class (:foreground ,ra :slant italic :weight bold))))
      `(font-lock-keyword-face              ((,class (:foreground ,rb :weight bold))))
-     `(font-lock-string-face               ((,class (:foreground ,bb :underline (:color ,bb :style dots :position 0)))))
-     `(font-lock-type-face                 ((,class (:foreground ,gb :underline (:color ,gb :style dots :position 0)))))
-     `(font-lock-variable-name-face        ((,class (:foreground ,gc :underline (:color ,gc :style dashes :position 0)))))
-     `(font-lock-variable-use-face         ((,class (:foreground ,gc :slant italic :weight bold :underline (:color ,gc :style dashes :position 0)))))
-     `(font-lock-property-name-face        ((,class (:foreground ,rd :underline (:color ,rd :style dashes :line-width -1)))))
-     `(font-lock-property-use-face         ((,class (:foreground ,rd :slant italic :weight bold :underline (:color ,rd :style dashes :position 0)))))
+     `(font-lock-string-face               ((,class (:foreground ,bb :underline ,(hyperstitional-themes--make-underline 'dots bb 0)))))
+     `(font-lock-type-face                 ((,class (:foreground ,gb :underline ,(hyperstitional-themes--make-underline 'dots gb 0)))))
+     `(font-lock-variable-name-face        ((,class (:foreground ,gc :underline ,(hyperstitional-themes--make-underline 'dashes gc 0)))))
+     `(font-lock-variable-use-face         ((,class (:foreground ,gc :slant italic :weight bold :underline ,(hyperstitional-themes--make-underline 'dashes gc 0)))))
+     `(font-lock-property-name-face        ((,class (:foreground ,rd :underline ,(hyperstitional-themes--make-underline 'dashes rd nil -1)))))
+     `(font-lock-property-use-face         ((,class (:foreground ,rd :slant italic :weight bold :underline ,(hyperstitional-themes--make-underline 'dashes rd 0)))))
      `(font-lock-punctuation-face          ((,class (:foreground ,be))))
      `(font-lock-misc-punctuation-face     ((,class (:foreground ,be :slant italic :weight bold))))
      `(font-lock-escape-face               ((,class (:foreground ,rd))))
@@ -942,12 +968,12 @@ Returns a color in hex as a string."
      `(info-index-match  ((,class (:foreground ,ga :background ,gg))))
      `(info-menu-header  ((,class (:foreground ,rb :background ,rf :weight bold :underline t))))
      `(info-menu-star    ((,class (:foreground ,ba))))
-     `(info-title-1      ((,class (:foreground ,ga :background ,bg :weight bold :underline (:style double-line :color ,ga :position 0)))))
-     `(info-title-2      ((,class (:foreground ,ba :background ,bg :weight bold :underline (:style double-line :color ,ba :position 0)))))
-     `(info-title-3      ((,class (:foreground ,ra :background ,bg :weight bold :underline (:style double-line :color ,ra :position 0)))))
-     `(info-title-4      ((,class (:foreground ,wa :background ,bg :weight bold :underline (:style double-line :color ,wa :position 0)))))
-     `(info-xref         ((,class (:foreground ,bc :background ,bg :underline (:style dots :position 0)))))
-     `(info-xref-visited ((,class (:foreground ,rc :background ,rg :underline (:style dots :position 0)))))
+     `(info-title-1      ((,class (:foreground ,ga :background ,bg :weight bold :underline ,(hyperstitional-themes--make-underline 'double-line ga 0)))))
+     `(info-title-2      ((,class (:foreground ,ba :background ,bg :weight bold :underline ,(hyperstitional-themes--make-underline 'double-line ba 0)))))
+     `(info-title-3      ((,class (:foreground ,ra :background ,bg :weight bold :underline ,(hyperstitional-themes--make-underline 'double-line ra 0)))))
+     `(info-title-4      ((,class (:foreground ,wa :background ,bg :weight bold :underline ,(hyperstitional-themes--make-underline 'double-line wa 0)))))
+     `(info-xref         ((,class (:foreground ,bc :background ,bg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(info-xref-visited ((,class (:foreground ,rc :background ,rg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
      `(helpful-heading ((,class (:inherit variable-pitch :foreground ,ga :background ,wg :height 1.1 :underline t))))
      `(help-key-binding ((,class (:inherit button))))
 
@@ -959,30 +985,30 @@ Returns a color in hex as a string."
 
 ;;;;;; dired
      `(dired-mark           ((,class (:foreground ,ba :inherit bold))))
-     `(dired-marked         ((,class (:foreground ,ga :underline (:color ,ga :style dashes) :inherit (bold italic)))))
+     `(dired-marked         ((,class (:foreground ,ga :underline ,(hyperstitional-themes--make-underline 'dashes ga) :inherit (bold italic)))))
      `(dired-directory      ((,class (:foreground ,ba :background ,bg :inherit bold :box (:color ,bg :line-width (3 . -1)) ))))
      `(dired-header         ((,class (:foreground ,ww :background ,gc :box (:color ,gc :line-width (6 . 3)) :inherit (variable-pitch bold) :height 1.15))))
      `(dired-set-id         ((,class (:foreground ,ba :background ,bg :inherit bold))))
-     `(dired-flagged        ((,class (:foreground ,ra :underline (:color ,ra :style dashes) :inherit (bold italic)))))
+     `(dired-flagged        ((,class (:foreground ,ra :underline ,(hyperstitional-themes--make-underline 'dashes ra) :inherit (bold italic)))))
      `(dired-warning        ((,class (:foreground ,ra :background ,rg :inherit (bold italic)))))
      `(dired-ignored        ((,class (:foreground ,bc))))
-     `(dired-special        ((,class (:underline (:color ,bg :style dots)))))
+     `(dired-special        ((,class (:underline ,(hyperstitional-themes--make-underline 'dots bg)))))
      `(dired-perm-write     ((,class (:foreground ,ga :background ,gg :inherit italic))))
-     `(dired-symlink        ((,class (:underline (:color ,wf :style dots)))))
-     `(dired-broken-symlink ((,class (:foreground ,re :underline (:color ,wf :style dots)))))
+     `(dired-symlink        ((,class (:underline ,(hyperstitional-themes--make-underline 'dots wf)))))
+     `(dired-broken-symlink ((,class (:foreground ,re :underline ,(hyperstitional-themes--make-underline 'dots wf)))))
 
 ;;;;;; diredfl
      `(diredfl-dir-name               ((,class (:foreground ,ra :background ,rg :weight bold :inherit variable-pitch))))
      `(diredfl-number                 ((,class (:foreground ,ga :background ,gf))))
      `(diredfl-symlink                ((,class (:foreground ,bf :background ,ba))))
      `(diredfl-no-priv                ((,class (:foreground ,wf))))
-     `(diredfl-dir-priv               ((,class (:foreground ,ra :background ,rg :underline (:style dots :position 0)))))
-     `(diredfl-read-priv              ((,class (:foreground ,ba :background ,bg :underline (:style dots :position 0)))))
-     `(diredfl-rare-priv              ((,class (:foreground ,ga :background ,gg :underline (:style dots :position 0)))))
-     `(diredfl-link-priv              ((,class (:foreground ,ra :background ,rg :underline (:style dots :position 0)))))
-     `(diredfl-exec-priv              ((,class (:foreground ,ga :background ,gg :underline (:style dots :position 0)))))
-     `(diredfl-write-priv             ((,class (:foreground ,ga :background ,gg :underline (:style dots :position 0)))))
-     `(diredfl-other-priv             ((,class (:foreground ,ba :background ,bg :underline (:style dots :position 0)))))
+     `(diredfl-dir-priv               ((,class (:foreground ,ra :background ,rg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(diredfl-read-priv              ((,class (:foreground ,ba :background ,bg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(diredfl-rare-priv              ((,class (:foreground ,ga :background ,gg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(diredfl-link-priv              ((,class (:foreground ,ra :background ,rg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(diredfl-exec-priv              ((,class (:foreground ,ga :background ,gg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(diredfl-write-priv             ((,class (:foreground ,ga :background ,gg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
+     `(diredfl-other-priv             ((,class (:foreground ,ba :background ,bg :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
      `(diredfl-date-time              ((,class (:foreground ,wb :underline t))))
      `(diredfl-file-name              ((,class (:foreground ,ba :inherit variable-pitch))))
      `(diredfl-file-suffix            ((,class (:foreground ,ga :inherit variable-pitch))))
@@ -1017,9 +1043,9 @@ Returns a color in hex as a string."
      `(rainbow-delimiters-depth-7-face    ((,class (:foreground ,gf :weight bold))))
      `(rainbow-delimiters-depth-8-face    ((,class (:foreground ,rf :weight bold))))
      `(rainbow-delimiters-depth-9-face    ((,class (:foreground ,bf :weight bold))))
-     `(rainbow-delimiters-unmatched-face  ((,class (:foreground ,ga :underline (:color ,rg :position 0 :style dots)))))
-     `(rainbow-delimiters-mismatched-face ((,class (:foreground ,ba :underline (:color ,rg :position 0 :style dots)))))
-     `(rainbow-delimiters-base-error-face ((,class (:foreground ,ra :underline (:color ,rg :position 0 :style dots)))))
+     `(rainbow-delimiters-unmatched-face  ((,class (:foreground ,ga :underline ,(hyperstitional-themes--make-underline 'dots rg 0)))))
+     `(rainbow-delimiters-mismatched-face ((,class (:foreground ,ba :underline ,(hyperstitional-themes--make-underline 'dots rg 0)))))
+     `(rainbow-delimiters-base-error-face ((,class (:foreground ,ra :underline ,(hyperstitional-themes--make-underline 'dots rg 0)))))
 
 ;;;;;; Line Numbers
      `(line-number              ((,class (:foreground ,ga :background ,bg))))
@@ -1106,13 +1132,13 @@ Returns a color in hex as a string."
      `(org-ellipsis                  ((,class (:height 1.2 :weight bold :foreground ,gc))))
      `(org-footnote                  ((,class (:foreground ,rc :underline ,ra))))
      `(org-formula                   ((,class (:foreground ,bc))))
-     `(org-headline-todo             ((,class (:background ,bg :underline (:color ,bc :style double-line)))))
-     `(org-headline-done             ((,class (:background ,gg :underline (:color ,gc :style double-line)))))
+     `(org-headline-todo             ((,class (:background ,bg :underline ,(hyperstitional-themes--make-underline 'double-line bc)))))
+     `(org-headline-done             ((,class (:background ,gg :underline ,(hyperstitional-themes--make-underline 'double-line gc)))))
      `(org-hide                      ((,class (:foreground ,ww))))
      `(org-indent                    ((,class (:foreground ,wd))))
      `(org-latex-and-related         ((,class (:foreground ,wb))))
      `(org-link                      ((,class (:foreground ,ba :background ,rg :underline ,ba))))
-     `(org-list-dt                   ((,class (:background ,bf :underline (:color ,bb :style dots :position 0)))))
+     `(org-list-dt                   ((,class (:background ,bf :underline ,(hyperstitional-themes--make-underline 'dots bb 0)))))
      `(org-macro                     ((,class (:foreground ,ra :underline ,ba))))
      `(org-meta-line                 ((,class (:foreground ,wb :background ,rg :box (:line-width -1 :color ,ra)))))
      `(org-mode-line-clock           ((,class (:foreground ,rc :weight bold))))
@@ -1130,28 +1156,28 @@ Returns a color in hex as a string."
      `(org-tag-group                 ((,class (:foreground ,wf :background ,ra))))
      `(org-target                    ((,class (:foreground ,gc :underline ,ra))))
      `(org-time-grid                 ((,class (:foreground ,rc :box (:line-width -1 :color ,wc)))))
-     `(org-upcoming-deadline         ((,class (:background ,bg :underline (:color ,bg :style dots)))))
-     `(org-upcoming-distant-deadline ((,class (:background ,bg :underline (:color ,we :style dots)))))
+     `(org-upcoming-deadline         ((,class (:background ,bg :underline ,(hyperstitional-themes--make-underline 'dots bg)))))
+     `(org-upcoming-distant-deadline ((,class (:background ,bg :underline ,(hyperstitional-themes--make-underline 'dots we)))))
      `(org-verbatim                  ((,class (:foreground ,bc))))
-     `(org-verse                     ((,class (:foreground ,wb :underline (:color ,wa :style dots)))))
+     `(org-verse                     ((,class (:foreground ,wb :underline ,(hyperstitional-themes--make-underline 'dots wa)))))
      `(org-warning                   ((,class (:foreground ,ra :background ,rg :underline (:color ,ra :position 0)))))
 
 ;;;;;;; agenda
-     `(org-agenda-calendar-event   ((,class (:foreground ,bb :underline (:style dots :position 0)))))
+     `(org-agenda-calendar-event   ((,class (:foreground ,bb :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
      `(org-agenda-calendar-sexp    ((,class (:foreground ,bb :box (:line-width -1 :color ,gg)))))
      `(org-agenda-clocking         ((,class (:foreground ,rb :box (:line-width -1 :color ,rg)))))
      `(org-agenda-column-dateline  ((,class (:foreground ,rc :background ,wf))))
      `(org-agenda-current-time     ((,class (:foreground ,rc :box (:line-width -1 :color ,ra)))))
      `(org-agenda-date             ((,class (:foreground ,ra :background ,bg))))
-     `(org-agenda-date-today       ((,class (:inherit org-agenda-date :underline (:style dashes :position 0)))))
-     `(org-agenda-date-weekend     ((,class (:inherit org-agenda-date :underline (:style dots :position 0)))))
+     `(org-agenda-date-today       ((,class (:inherit org-agenda-date :underline ,(hyperstitional-themes--make-underline 'dashes nil 0)))))
+     `(org-agenda-date-weekend     ((,class (:inherit org-agenda-date :underline ,(hyperstitional-themes--make-underline 'dots nil 0)))))
      `(org-agenda-diary            ((,class (:foreground ,gd))))
      `(org-agenda-dimmed-todo-face ((,class (:background ,rc))))
      `(org-agenda-done             ((,class (:foreground ,ga :background ,gg))))
-     `(org-agenda-filter-category  ((,class (:foreground ,bc :background ,rg :underline (:style dashes :position 0)))))
-     `(org-agenda-filter-effort    ((,class (:foreground ,gc :background ,rg :underline (:style dashes :position 0)))))
-     `(org-agenda-filter-regexp    ((,class (:foreground ,rc :background ,rg :underline (:style dashes :position 0)))))
-     `(org-agenda-filter-tags      ((,class (:foreground ,wc :background ,rg :underline (:style dashes :position 0)))))
+     `(org-agenda-filter-category  ((,class (:foreground ,bc :background ,rg :underline ,(hyperstitional-themes--make-underline 'dashes nil 0)))))
+     `(org-agenda-filter-effort    ((,class (:foreground ,gc :background ,rg :underline ,(hyperstitional-themes--make-underline 'dashes nil 0)))))
+     `(org-agenda-filter-regexp    ((,class (:foreground ,rc :background ,rg :underline ,(hyperstitional-themes--make-underline 'dashes nil 0)))))
+     `(org-agenda-filter-tags      ((,class (:foreground ,wc :background ,rg :underline ,(hyperstitional-themes--make-underline 'dashes nil 0)))))
      `(org-agenda-restriction-lock ((,class (:foreground ,wf))))
      `(org-agenda-structure        ((,class (:inherit variable-pitch :foreground ,bc :height 1.2))))
 
@@ -1185,8 +1211,8 @@ Returns a color in hex as a string."
      `(markdown-code-face ((,class :inherit font-lock-number-face)))
 
 ;;;;;; paren
-     `(show-paren-match            ((,class (:underline (:color ,gc :postion 0 :style dashes)))))
-     `(show-paren-mismatch         ((,class (:underline (:color ,rc :postion 0 :style dashes)))))
+     `(show-paren-match            ((,class (:underline ,(hyperstitional-themes--make-underline 'dashes gc)))))
+     `(show-paren-mismatch         ((,class (:underline ,(hyperstitional-themes--make-underline 'dashes rc)))))
      `(show-paren-match-expression ((,class (:inherit show-paren-match))))
 
 ;;;;;; completion preview
@@ -1250,8 +1276,8 @@ Returns a color in hex as a string."
 
 ;;;;;; message
      `(message-header-name    ((,class (:foreground ,bb :inherit variable-pitch))))
-     `(message-header-cc      ((,class (:foreground ,rc :weight bold :inherit variable-pitch :underline (:style dots)))))
-     `(message-header-to      ((,class (:foreground ,ra :weight bold :inherit variable-pitch :underline (:style dots)))))
+     `(message-header-cc      ((,class (:foreground ,rc :weight bold :inherit variable-pitch :underline ,(hyperstitional-themes--make-underline 'dots nil)))))
+     `(message-header-to      ((,class (:foreground ,ra :weight bold :inherit variable-pitch :underline ,(hyperstitional-themes--make-underline 'dots nil)))))
      `(message-header-subject ((,class (:foreground ,ga :inherit variable-pitch))))
 
 ;;;;;; transient
@@ -1273,7 +1299,7 @@ Returns a color in hex as a string."
      `(transient-unreachable-key   ((,class (:foreground ,we))))
 
 ;;;;;; magit
-     ;; `(magit-section-heading        ((,class (:foreground ,ra :background ,gg :inherit variable-pitch :underline (:color ,ra :style dots) :extend t))))
+     ;; `(magit-section-heading        ((,class (:foreground ,ra :background ,gg :inherit variable-pitch :underline ,(hyperstitional-themes--make-underline 'dots ra) :extend t))))
      `(magit-section-highlight      ((,class (:background ,bg))))
      `(magit-hash                   ((,class (:foreground ,rc :background ,bg :weight bold))))
      `(magit-branch-local           ((,class (:foreground ,rd :background ,bg :inherit variable-pitch))))
@@ -1308,7 +1334,7 @@ Returns a color in hex as a string."
      `(orderless-match-face-3 ((,class (:background ,wg :weight bold :underline ,wd))))
 
 ;;;;;; vertico
-     `(vertico-current     ((,class (:underline (:position 0 :color ,ra :style dots)))))
+     `(vertico-current     ((,class (:underline ,(hyperstitional-themes--make-underline 'dots ra 0)))))
      `(vertico-group-title ((,class (:foreground ,ra :background ,rg :inherit variable-pitch))))
      `(vertico-quick1      ((,class (:background ,ba :foreground ,bg))))
      `(vertico-quick2      ((,class (:background ,ga :foreground ,gg))))
@@ -1347,16 +1373,16 @@ Returns a color in hex as a string."
      `(flycheck-posframe-background-face ((,class (:inherit popup-tip-face))))
 
 ;;;;;; flymake
-     `(flymake-note    ((,class (:underline (:position 0 :style wave :color ,gc)))))
-     `(flymake-error   ((,class (:underline (:position 0 :style wave :color ,rc)))))
-     `(flymake-warning ((,class (:underline (:position 0 :style wave :color ,bc)))))
+     `(flymake-note    ((,class (:underline ,(hyperstitional-themes--make-underline 'wave gc 0)))))
+     `(flymake-error   ((,class (:underline ,(hyperstitional-themes--make-underline 'wave rc 0)))))
+     `(flymake-warning ((,class (:underline ,(hyperstitional-themes--make-underline 'wave bc 0)))))
      `(flymake-note-echo    ((,class (:inherit flymake-note))))
      `(flymake-error-echo   ((,class (:inherit flymake-error))))
      `(flymake-warning-echo ((,class (:inherit flymake-warning))))
      `(flymake-note-echo-at-eol    ((,class (:inherit flymake-note))))
      `(flymake-error-echo-at-eol   ((,class (:inherit flymake-error))))
      `(flymake-warning-echo-at-eol ((,class (:inherit flymake-warning))))
-     `(flymake-end-of-line-diagnostics-face ((,class (:inherit (region font-lock-keyword-face) :underline (:position 0 :style wave :color ,ba)))))
+     `(flymake-end-of-line-diagnostics-face ((,class (:inherit (region font-lock-keyword-face) :underline ,(hyperstitional-themes--make-underline 'wave ba 0)))))
 
 ;;;;;; highlight-indent-guides
      `(highlight-indent-guides-odd-face             ((,class (:foreground ,ra))))
